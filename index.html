@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>演唱會票根夾</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a0a19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="票根夾">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#3a0a19;--deep:#270510;--lift:#571227;--line:#7d2b43;--ink:#fff0f3;--soft:#f0b3c1;--hot:#ffdf4f;--hotink:#2c0712;
+--num:"Avenir Next Condensed","Barlow Condensed","Arial Narrow","PingFang TC","Microsoft JhengHei",sans-serif;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}@media(display-mode:standalone){html,body{height:100vh}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.num{font-family:var(--num);font-weight:700;font-variant-numeric:tabular-nums}
+
+#app{height:100%;display:flex;flex-direction:column}
+#app>header{display:flex;align-items:center;gap:12px;padding:calc(12px + var(--sat)) 16px 10px;max-width:640px;width:100%;margin:auto}
+h1{font-size:30px;font-weight:900;line-height:1.1;flex:1}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.wrap{max-width:640px;margin:auto;padding:0 16px 32px}
+nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--deep);padding:8px 16px calc(8px + var(--sab))}
+nav .tab{height:52px;display:grid;place-items:center;align-content:center;font-size:13px;line-height:1.4;color:var(--soft)}
+nav .tab[aria-current=page]{color:var(--ink);font-weight:700}
+nav .add{width:72px;height:52px;background:var(--hot);color:var(--hotink);display:grid;place-items:center;-webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 7px at 0 50%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 96%,#000) right/51% 100% no-repeat;border-radius:6px;transition:transform .15s}
+nav .add:active{transform:scale(.92) rotate(-3deg)}
+nav .add svg{width:28px;height:28px;stroke-width:3}
+.note{background:var(--lift);padding:10px 16px;font-size:14px;text-align:center}
+
+/* countdown */
+#next{display:block;width:100%;text-align:left;position:relative;overflow:hidden;background:var(--c);color:var(--i)}
+#next .in{max-width:640px;margin:auto;padding:12px 16px 12px;position:relative}
+#next .pic{position:absolute;inset:0 0 38px 45%;-webkit-mask:linear-gradient(90deg,#0000,#000 60%);mask:linear-gradient(90deg,#0000,#000 60%)}
+#next .pic>*{width:100%;height:100%;display:block;object-fit:cover}
+#next p{font-weight:700;max-width:62%;overflow-wrap:anywhere}
+#next .big{display:flex;align-items:baseline;gap:6px;font-size:66px;line-height:.95;margin:2px 0}
+#next .big small{font:900 24px/1 "PingFang TC","Microsoft JhengHei",sans-serif}
+#next .clock{font-size:21px;line-height:1.2}
+
+.tools{padding:16px 0 4px;display:grid;gap:12px}
+.search{display:flex;align-items:center;gap:8px;background:var(--deep);border-radius:12px;padding:0 14px}
+.search input{flex:1;background:none;border:0;height:46px;font-size:16px;outline:0}
+.search:focus-within{outline:2px solid var(--hot)}
+::placeholder{color:#c98797;opacity:1}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.chips button{flex:none;height:44px;padding:0 18px;border-radius:22px;background:var(--lift);font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+h2{font-size:20px;font-weight:900;margin:22px 0 10px}
+
+/* list tickets */
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px;width:100%;text-align:left;height:112px;color:var(--i);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.row:active{transform:scale(.97) rotate(-.6deg)}
+.rm{display:grid;grid-template-columns:92px minmax(0,1fr);background:var(--c);border-radius:10px 0 0 10px;overflow:hidden;-webkit-mask:radial-gradient(circle 9px at 100% 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 100% 100%,#0000 96%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 9px at 100% 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 100% 100%,#0000 96%,#000) bottom/100% 51% no-repeat}
+.rm .pic,.rm .pic>*{width:100%;height:112px;display:block;object-fit:cover}
+.rt{padding:10px 12px;display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:14px}
+.rt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt b{font-size:20px;font-weight:900;line-height:1.3}
+.rs{background:var(--c);border-radius:0 10px 10px 0;border-left:2px dashed var(--i);display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.3;-webkit-mask:radial-gradient(circle 9px at 0 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 0 100%,#0000 96%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 9px at 0 0,#0000 96%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 0 100%,#0000 96%,#000) bottom/100% 51% no-repeat}
+.rs .num{font-size:30px;line-height:1}
+.torn .rm{clip-path:var(--jagx)}
+.torn .rs{background:none;border:0;color:var(--soft);-webkit-mask:none;mask:none}
+.torn .rs .num{font-size:26px;color:var(--ink)}
+
+/* binder */
+.top{display:flex;gap:10px;align-items:center}.top .chips{flex:1;margin:0 -16px 0 0;padding-left:2px}
+.seg{flex:none;display:flex;background:var(--deep);border-radius:12px;padding:3px}.seg button{width:46px;height:42px;display:grid;place-items:center;border-radius:9px;color:var(--soft)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.binder{position:relative;isolation:isolate;max-width:460px;margin:12px auto 0;height:clamp(420px,calc(100dvh - 342px),620px);background:var(--deep);border-radius:14px;padding:8px 8px 8px 0;box-shadow:inset 0 0 0 2px var(--line)}
+.pages{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline-offset:4px}
+.pages::-webkit-scrollbar{display:none}
+.pages section{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative}
+.leaf{position:absolute;inset:0;transform-origin:0 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(90deg,#3f0c1d,#64182f 9%,#64182f);border-radius:0 10px 10px 0;padding:8px 10px 10px 38px;display:flex;flex-direction:column;box-shadow:inset -1px 0 0 #a04a63}
+.leaf h3{font-size:15px;line-height:1.4;font-weight:700;display:flex;justify-content:space-between;padding:0 2px 6px}.leaf h3 span{font-weight:500;color:var(--soft)}
+.pk{flex:1;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:9px}
+.pk>button{position:relative;border-radius:7px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff40;padding:7px 7px 6px;text-align:left;display:flex;overflow:hidden;transition:transform .2s cubic-bezier(.3,1.7,.5,1)}
+.pk>button:active{transform:translateY(-5px)}
+.pk>button::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#ffffff4d 0 17%,#fff0 17.500% 27%,#ffffff24 27.500% 33%,#fff0 33.500%);border-top:10px solid #ffffff1f}
+.pk .plus{align-items:center;justify-content:center;color:var(--soft);box-shadow:inset 0 0 0 1px #ffffff2b}.pk .plus::after{opacity:.35}
+.mini{flex:1;display:flex;flex-direction:column;background:var(--c);color:var(--i);border-radius:4px;overflow:hidden}
+.mini .pic{flex:1;position:relative;min-height:0}.mini .pic>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mini .tx{padding:5px 8px 8px;font-size:13px;line-height:1.3}.mini .tx *{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .tx b{font-size:15px;font-weight:900}
+.mini .tag{position:absolute;inset:auto auto 6px 6px!important;width:auto!important;height:auto!important;background:var(--c);padding:1px 7px;border-radius:3px;font-size:13px;font-weight:700}
+.mini.t{clip-path:var(--jag);margin-bottom:12px}
+.rings{position:absolute;inset:0 auto 0 0;width:30px;pointer-events:none;z-index:99;display:flex;flex-direction:column;justify-content:space-around;padding:34px 0}
+.rings i{height:13px;width:32px;margin-left:-7px;border-radius:7px;background:linear-gradient(#fff,#cfc3c7 45%,#86747b);box-shadow:0 3px 0 #0005}
+.pgn{display:flex;justify-content:center;align-items:center;gap:14px;max-width:460px;margin:4px auto 0}.pgn span{min-width:90px;text-align:center;font-size:18px}
+.gi{display:grid;place-items:center;text-decoration:none}
+.drop{margin-top:10px;min-height:52px;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;font-weight:400;font-size:16px;overflow:hidden;-webkit-user-select:text;user-select:text}.drop:empty::before{content:attr(data-t);color:var(--soft)}
+.hint2{font-size:14px;color:var(--soft);font-weight:400;margin:8px 0 0}.hint2 a{color:var(--ink)}
+.lk{color:inherit;font-weight:700}
+
+/* big ticket */
+.tk{text-align:left;--w:min(80vw,330px,calc((100dvh - 236px)/1.74));width:var(--w);height:calc(var(--w)*1.74);font-size:calc(var(--w)/20);line-height:1.35;perspective:1100px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;margin:auto;color:var(--i);position:relative}
+.tk.flipped{touch-action:pan-y}
+.flip,.main,.stub{transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.flip{position:absolute;inset:0;transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--f,0)*180deg + var(--ry,0deg)));transition:transform .75s cubic-bezier(.25,1.45,.45,1)}
+.drag .flip{transition:none}
+.main{position:absolute;inset:0 0 23% 0}
+.stub{position:absolute;inset:calc(77% - 6px) 0 0 0;transform-origin:0 0;transition:transform .45s cubic-bezier(.3,1.7,.5,1)}
+.tearing .stub{transition:none}
+.face{position:absolute;inset:0;background:var(--c);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.bk{transform:rotateY(180deg)}
+.main .face{border-radius:.8em .8em 0 0;-webkit-mask:radial-gradient(circle .6em at 0 100%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle .6em at 100% 100%,#0000 96%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle .6em at 0 100%,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle .6em at 100% 100%,#0000 96%,#000) right/51% 100% no-repeat}
+.stub .face{border-radius:0 0 .8em .8em;-webkit-mask:radial-gradient(circle .6em at 0 6px,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle .6em at 100% 6px,#0000 96%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle .6em at 0 6px,#0000 96%,#000) left/51% 100% no-repeat,radial-gradient(circle .6em at 100% 6px,#0000 96%,#000) right/51% 100% no-repeat}
+.main .face::after{content:"";position:absolute;inset:auto 1em 0;border-bottom:3px dotted var(--i);opacity:.7}
+.tearing .main .fr,.gone .main .fr{clip-path:var(--jag)}
+.tearing .main .bk,.gone .main .bk{clip-path:var(--jagb)}
+.tearing .stub .fr{clip-path:var(--jags)}
+.tearing .main .face::after,.gone .main .face::after{display:none}
+.gone .stub{visibility:hidden}
+#stage .tk{transition:translate .5s cubic-bezier(.3,1.4,.5,1)}#stage .gone{translate:0 9%}
+.pic{overflow:hidden}
+.fr .pic{height:47%}.fr .pic>*{width:100%;height:100%;display:block;object-fit:cover}
+.fi{height:53%;padding:.7em 1.1em 1em;display:flex;flex-direction:column}
+.fi h3{font-weight:900;line-height:1.12;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fi .tour{font-weight:500;font-size:.95em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi dl{margin:auto 0 0;display:grid;grid-template-columns:3fr 2fr;gap:.35em .8em}
+dt{font-size:.8em;opacity:.8;line-height:1.3}dd{margin:0;font-weight:700;font-size:1em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dd.num{font-size:1.5em;line-height:1.1}
+.sf{padding:calc(6px + .8em) 1.2em .9em;display:grid;grid-template-columns:minmax(0,1fr) 42%;gap:1em;align-items:center}
+.sf .num{font-size:1.9em;line-height:1}
+.sf small{font-size:.87em;display:block}
+.sf svg{width:100%;height:4em;display:block}
+.stub .bk{display:grid;place-content:center;text-align:center;font-size:.9em;padding:1em}
+.sheen{position:absolute;inset:-20% -80%;pointer-events:none;background:linear-gradient(112deg,#fff0 36%,#ff7ab855 42%,#ffe97a66 47%,#ffffffa0 50%,#7af0e266 53%,#7ab4ff55 58%,#fff0 64%);transform:translateX(var(--mx,-60%));transition:transform .75s}
+.drag .sheen{transition:none}
+.stamp{position:absolute;right:.7em;top:35%;padding:.15em .6em;border:.2em solid var(--s);color:var(--s);background:var(--c);font-weight:900;font-size:1.35em;line-height:1.3;transform:rotate(-12deg);border-radius:.25em;text-align:center}
+.stamp small{display:block;font:700 .65em/1.2 var(--num)}
+.tk:not(.gone) .stamp{display:none}
+.hit .stamp{animation:hit .45s .25s cubic-bezier(.2,1.4,.4,1) backwards}
+@keyframes hit{from{transform:rotate(8deg) scale(3);opacity:0}}
+.bi{height:100%;padding:1.1em 1.2em 1.4em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;font-size:max(1em,14px)}
+.bi h4{margin:.9em 0 .15em;font-size:.93em;font-weight:900}
+.bi p,.bi ol{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bi ol{padding-left:1.5em;white-space:normal}
+.rate{display:flex;margin:0 -.35em}
+.rate button{width:20%;max-width:52px;height:44px;display:grid;place-items:center;transition:transform .2s cubic-bezier(.3,2,.5,1)}
+.rate button:active{transform:scale(1.35) rotate(12deg)}
+.rate svg,.stars svg{width:28px;height:28px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round}
+.rate .on svg,.stars .on svg{fill:currentColor}
+
+/* overlays */
+.over{position:fixed;inset:0;z-index:10;background:var(--deep);display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:4px;padding:calc(8px + var(--sat)) 8px 4px;max-width:640px;width:100%;margin:0 auto}
+.bar>:nth-child(2){flex:1;text-align:center;font-weight:700}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+.ib:active{background:var(--lift)}.ib:disabled{opacity:.3}
+#viewer{background:var(--deep)}
+#viewer .field{position:absolute;inset:auto 0 0;height:42%;background:var(--c);opacity:.22;clip-path:ellipse(90% 100% at 50% 100%)}
+#stage{flex:1;display:grid;place-items:center;position:relative}
+.vb{position:relative;padding:4px 16px calc(14px + var(--sab));max-width:460px;width:100%;margin:auto}
+.vb .hint{text-align:center;font-size:14px;color:var(--ink);margin-bottom:8px}
+.vb div{display:grid;grid-template-columns:52px 1fr 52px;gap:10px;align-items:center}
+.btn{min-height:52px;padding:0 22px;border-radius:12px;background:var(--hot);color:var(--hotink);font-weight:900;font-size:17px;transition:transform .15s}
+.btn:active{transform:scale(.97)}.btn.q{background:var(--lift);color:var(--ink)}.btn:disabled{opacity:.6}
+
+form{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#pre{position:sticky;top:0;z-index:2;background:var(--deep);padding:8px 16px 14px}
+#pre>*{max-width:608px;margin:auto;pointer-events:none}
+.fs{max-width:640px;margin:auto;padding:4px 16px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.fs>*{grid-column:1/-1}.fs>.h{grid-column:auto}
+.fs label.f,.fs fieldset{display:block;border:0;margin:0;padding:0;font-weight:700;font-size:15px}
+legend{padding:0;margin-bottom:6px}
+.f input,.f textarea,.f select{display:block;width:100%;margin-top:6px;background:var(--lift);border:2px solid #0000;border-radius:10px;min-height:48px;padding:10px 12px;font-size:16px;font-weight:400;appearance:none;-webkit-appearance:none;text-align:left}
+.f textarea{resize:vertical;line-height:1.5}
+.f :user-invalid{border-color:var(--hot)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw label{position:relative;cursor:pointer}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw span{display:block;width:44px;height:44px;border-radius:50%;background:var(--c);border:3px solid var(--deep);box-shadow:0 0 0 2px var(--line)}
+.sw.pt span{width:58px;border-radius:8px;overflow:hidden}.sw.pt svg{width:100%;height:100%;display:block}
+.sw input:checked+span{box-shadow:0 0 0 3px var(--hot)}.sw input:focus-visible+span{outline:3px solid var(--ink);outline-offset:4px}
+.stars{display:flex;gap:2px}.stars button{width:48px;height:48px;display:grid;place-items:center;color:var(--hot)}
+.ck{display:flex;gap:12px;align-items:center;min-height:48px;font-weight:500}
+.ck input{width:24px;height:24px;accent-color:var(--hot);flex:none}
+.ph{display:flex;gap:12px;flex-wrap:wrap}
+.ph label:focus-within{outline:3px solid var(--ink);outline-offset:2px}.ph label.off{opacity:.55;pointer-events:none}
+.ph label{position:relative;display:grid;place-items:center;cursor:pointer}.ph input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.save{padding:10px 16px calc(12px + var(--sab));background:var(--deep)}.save .btn{display:block;width:100%;max-width:608px;margin:auto}
+
+.bak{border-top:1px solid var(--line);margin-top:28px;padding-top:4px}.bak p{margin:0 0 12px;color:var(--soft);font-size:15px}.bak div{display:flex;gap:10px;flex-wrap:wrap}.bak .btn{flex:1 1 140px}
+.lnk{display:block;margin:14px auto 0;min-height:44px;text-decoration:underline;color:var(--ink)}
+
+/* review */
+.kpi{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;align-items:end;padding:12px 0 6px}
+.kpi .n{font-size:120px;line-height:.85;color:var(--hot)}
+.kpi ul{list-style:none;margin:0;padding:0;font-size:15px}.kpi li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:5px 0}
+.kpi li b{font:700 21px/1.2 var(--num);text-align:right}
+.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;min-height:100px;border-bottom:2px solid var(--line)}
+.cal>div{display:flex;flex-direction:column-reverse;gap:3px}
+.cal button{height:26px;background:var(--c);border-radius:3px;position:relative;transition:transform .15s}
+.cal button::before{content:"";position:absolute;inset:0 30% 0 auto;border-left:2px dotted var(--i)}
+.cal button:active{transform:scale(1.2)}
+.calx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;text-align:center;color:var(--soft);font-size:17px;padding-top:4px}
+.bars{display:grid;gap:12px}
+.bars p{display:flex;justify-content:space-between;gap:12px;font-weight:500}.bars i{display:block;height:12px;border-radius:2px;background:var(--soft)}
+.bars div:first-child i{background:var(--hot)}
+
+.empty{text-align:center;padding:12px 16px 32px}
+.empty .tk{--w:min(66vw,270px,calc((100dvh - 330px)/1.74));margin:8px auto 14px}
+.empty h2{font-size:24px;margin:0 0 4px}.empty p{color:var(--soft);max-width:22em;margin:0 auto 16px}
+.zero{padding:36px 0;text-align:center;color:var(--soft)}
+#toast{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(92px + var(--sab));max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 18px;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:500}
+#toast span{flex:1}#toast button{height:44px;padding:0 14px;font-weight:900;color:#b3123c}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:20;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1 id="ttl">演唱會票根夾</h1></header>
+  <p class="note" id="note" role="status" hidden></p>
+  <main id="wallet">
+    <button id="next" hidden></button>
+    <div class="empty" id="empty" hidden>
+      <h2>先撕一張試試</h2>
+      <p>這是示範票。左右拖曳看反光、點一下翻面、抓住下半截往下拉。</p>
+      <div id="demo"></div>
+      <button class="btn" id="first">新增第一張票</button>
+      <button class="lnk" id="bk2">我有備份檔，還原票夾</button>
+    </div>
+    <div class="wrap" id="lw">
+      <div class="tools" id="tools" hidden>
+        <div class="top"><div class="seg" id="md" role="group" aria-label="顯示方式"><button data-m="book" aria-label="票卡夾"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 4v16M11 8h6v3h-6zM11 14h6v3h-6z"/></svg></button><button data-m="list" aria-label="清單"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v5H4zM4 14h16v5H4z"/></svg></button></div><div class="chips" id="ix"></div></div>
+        <label class="search" id="sbox"><svg class="i" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="q" type="search" placeholder="找藝人、場館、城市" aria-label="搜尋票券" autocomplete="off"></label>
+        <div class="chips" id="flt"><button data-f="all" aria-pressed="true">全部</button><button data-f="up" aria-pressed="false">即將到來</button><button data-f="past" aria-pressed="false">看過的</button></div>
+      </div>
+      <div id="list"><p class="zero">正在打開票夾…</p></div>
+    </div>
+  </main>
+  <main id="review" hidden><div class="wrap" id="rv" style="padding:14px 16px 0"></div><div class="wrap"><section class="bak"><h2>備份</h2><p id="bks"></p><div><button class="btn" id="bko">備份票夾</button><button class="btn q" id="bki">還原備份</button></div></section></div><input id="bkf" type="file" accept=".json,application/json" hidden></main>
+  <nav>
+    <button class="tab" data-v="wallet" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M3 7h18v3.5a1.8 1.8 0 0 0 0 3.5v3H3v-3a1.8 1.8 0 0 0 0-3.5zM15 7v10"/></svg>票夾</button>
+    <button class="add" id="add" aria-label="新增票券"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tab" data-v="review"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-6M12 20V5M19 20v-10"/></svg>回顧</button>
+  </nav>
+</div>
+
+<section class="over" id="viewer" role="dialog" aria-modal="true" aria-label="票券" hidden>
+  <div class="field"></div>
+  <div class="bar" style="position:relative"><button class="ib" id="vx" aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="num" id="vn"></span>
+    <button class="ib" id="ve" aria-label="編輯"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z"/></svg></button><button class="ib" id="vd" aria-label="刪除"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>
+  <div id="stage"></div>
+  <div class="vb"><p class="hint" id="vh"></p><div><button class="ib" id="vp" aria-label="上一張"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="btn" id="vt"></button><button class="ib" id="vq" aria-label="下一張"><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
+</section>
+
+<section class="over" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden>
+  <div class="bar"><button class="ib" id="sx" aria-label="取消"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span id="st">新增票券</span><span style="width:48px"></span></div>
+  <form id="fm">
+    <div id="pre" aria-hidden="true"></div>
+    <div class="fs">
+      <label class="f">藝人或樂團<input id="f-artist" required maxlength="60" autocomplete="off"></label>
+      <label class="f">巡演名稱<input id="f-tour" maxlength="80" autocomplete="off"></label>
+      <label class="f h">日期<input id="f-date" type="date" required></label>
+      <label class="f h">開演時間<input id="f-time" type="time"></label>
+      <label class="f h">場館<input id="f-venue" maxlength="60" autocomplete="off" list="dl-venue"></label>
+      <label class="f h">城市<input id="f-city" maxlength="30" autocomplete="off"></label>
+      <label class="f">座位<input id="f-seat" maxlength="40" placeholder="例如 A 區 12 排 8 號" autocomplete="off"></label>
+      <label class="f h">票價<input id="f-price" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="f h">幣別<select id="f-cur"><option value="TWD">新台幣</option><option value="JPY">日圓</option><option value="KRW">韓元</option><option value="HKD">港幣</option><option value="USD">美元</option><option value="SGD">新加坡幣</option><option value="THB">泰銖</option></select></label>
+      <fieldset><legend>票券顏色</legend><div class="sw" id="sc"></div></fieldset>
+      <fieldset><legend>票面圖案</legend><div class="sw pt" id="sp"></div></fieldset>
+      <fieldset id="phf"><legend>官方主視覺</legend><div class="ph"><a class="btn q gi" id="gi" target="_blank" rel="noopener">找官方圖</a><label class="btn q"><span id="pht">選一張圖</span><input id="f-photo" type="file" accept="image/*"></label><button type="button" class="btn q" id="phx" hidden>移除主視覺</button></div><div class="drop" id="pz" contenteditable="true" role="textbox" aria-label="貼上圖片" data-t="長按這裡貼上圖片"></div><p class="hint2">按「找官方圖」會打開圖片搜尋。看到喜歡的，複製後貼在這裡，或存到相簿再選。</p></fieldset>
+      <label class="ck"><input type="checkbox" id="f-torn">已經看完了，存成撕過的票</label>
+      <fieldset><legend>這場給幾顆星</legend><div class="stars" id="sr"></div></fieldset>
+      <label class="f">和誰去<input id="f-pal" maxlength="60" autocomplete="off"></label>
+      <label class="f">心得<textarea id="f-memo" rows="3" maxlength="2000"></textarea></label>
+      <label class="f">歌單（一行一首）<textarea id="f-songs" rows="4" maxlength="4000"></textarea></label>
+      <datalist id="dl-venue"></datalist>
+    </div>
+  </form>
+  <div class="save"><button class="btn" form="fm" id="sv">收進票夾</button></div>
+</section>
+<div id="toast" role="status" hidden><span></span><button hidden></button></div>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+/* c paper, i ink, a second tone, s stamp */
+const PAL={pink:['螢光粉','#ff6f98','#35061a','#ffe04f','#35061a'],sky:['天空藍','#74c8ff','#06263d','#fff6d6','#c4123f'],lemon:['檸檬黃','#ffdb45','#2f1b00','#ff5a36','#c22510'],orange:['橘子','#ff9447','#331000','#ffe9b8','#8c1030'],mint:['薄荷','#86e3c6','#043029','#ff6f98','#b8154a'],paper:['紙白','#f8f0ea','#22121a','#e8204a','#d0143c'],black:['黑膠','#1b1217','#ffe9ee','#ff6f98','#ff8fae']};
+const PT={stage:'舞台',vinyl:'唱片',wave:'音波',burst:'光芒',dusk:'落日'};
+const pal=t=>PAL[t.color]||PAL.pink,vars=t=>{const p=pal(t);return `--c:${p[1]};--i:${p[2]};--a:${p[3]};--s:${p[4]}`};
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rng=n=>()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* a drawn key visual is only ever shown through <img>, where SVG cannot run code */
+const kvs=new Map(),kvUrl=s=>{if(!kvs.has(s))kvs.set(s,URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})));return kvs.get(s)};
+const pics=new Map(),pic=t=>`<span class="pic">${art(t)}</span>`;
+function art(t){
+  if(t.photo&&pics.has(t.photo))return `<img src="${pics.get(t.photo)}" alt="" draggable="false">`;
+  if(t.kv)return `<img src="${kvUrl(t.kv)}" alt="" draggable="false">`;
+  const [,c,i,a]=pal(t),r=rng(hash(t.id||'x')),k=t.pattern||'stage';let s='';
+  if(k==='stage'){
+    s=`<rect width="340" height="240" fill="${i}"/>`;
+    for(let n=0;n<5;n++){const x=30+n*70,d=(r()-.5)*190;s+=`<path d="M${x-5} 0h10L${x+d+46} 240h-92z" fill="${n%2?a:c}" opacity="${n%2?.75:.6}"/><circle cx="${x}" cy="4" r="9" fill="${a}"/>`}
+    s+=`<path d="M0 178h340v62H0z" fill="${c}"/>`;
+    for(let n=0;n<13;n++){const x=n*28+r()*8,y=196+r()*14;s+=`<circle cx="${x}" cy="${y}" r="12" fill="${i}"/><path d="M${x-19} 244q2-30 19-31t19 31z" fill="${i}"/>`;if(r()>.45)s+=`<path d="M${x+13} ${y+22}l${4+r()*7} -44" stroke="${i}" stroke-width="7" stroke-linecap="round"/><path d="M${x+18} ${y-22}l3-19" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`}
+  }else if(k==='vinyl'){
+    const x=150+r()*70;s=`<rect width="340" height="240" fill="${a}"/><circle cx="${x+9}" cy="139" r="112" fill="${i}" opacity=".25"/><circle cx="${x}" cy="130" r="112" fill="${i}"/>`;
+    for(let n=0;n<7;n++)s+=`<circle cx="${x}" cy="130" r="${102-n*9}" fill="none" stroke="${c}" stroke-width="1.5" opacity=".5"/>`;
+    s+=`<path d="M${x} 130L${x-60} 36A112 112 0 0 1 ${x-22} 20zM${x} 130l60 94a112 112 0 0 1-38 16z" fill="${c}" opacity=".35"/><circle cx="${x}" cy="130" r="36" fill="${c}"/><circle cx="${x}" cy="130" r="5" fill="${i}"/><path d="M320 14v96l-46 48" fill="none" stroke="${i}" stroke-width="8" stroke-linejoin="round"/><circle cx="320" cy="18" r="15" fill="${i}"/><path d="m284 150-22 22" stroke="${i}" stroke-width="16"/>`;
+  }else if(k==='wave'){
+    s=`<rect width="340" height="240" fill="${i}"/>`;const f=1+r()*2,p=r()*6;
+    for(let n=0;n<17;n++){const h=36+Math.abs(Math.sin(n/17*Math.PI*f+p))*120+r()*44;s+=`<rect x="${n*20+4}" y="${120-h/2}" width="12" height="${h}" rx="6" fill="${n%4===1?a:c}"/>`}
+  }else if(k==='burst'){
+    s=`<rect width="340" height="240" fill="${a}"/>`;const x=110+r()*120,y=130;
+    for(let n=0;n<14;n++){const g=n/14*6.283,q=g+.224;s+=`<path d="M${x} ${y}L${x+420*Math.cos(g)} ${y+420*Math.sin(g)}L${x+420*Math.cos(q)} ${y+420*Math.sin(q)}z" fill="${i}"/>`}
+    let d='';for(let n=0;n<10;n++){const g=n/10*6.283-1.571,R=n%2?36:84;d+=(n?'L':'M')+(x+R*Math.cos(g))+' '+(y+R*Math.sin(g))}s+=`<path d="${d}z" fill="${c}" stroke="${i}" stroke-width="7" stroke-linejoin="round"/>`;
+  }else{
+    const x=120+r()*100;s=`<rect width="340" height="240" fill="${i}"/>`;for(let n=0;n<16;n++)s+=`<circle cx="${r()*340}" cy="${r()*90}" r="${1+r()*2}" fill="${c}"/>`;s+=`<circle cx="${x}" cy="126" r="92" fill="${a}"/>`;
+    for(let n=0;n<6;n++)s+=`<rect y="${122+n*17}" width="340" height="${3+n*2}" fill="${i}"/>`;
+    s+=`<path d="M0 196q50-46 104-14t110-8 126 8v58H0z" fill="${c}"/>`;
+  }
+  return `<svg viewBox="0 0 340 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+}
+const barcode=id=>{const r=rng(hash(id));let x=0,s='';while(x<100){const w=1+(r()*3|0);s+=`<rect x="${x}" width="${w}" height="40"/>`;x+=w+1+(r()*2.5|0)}return `<svg viewBox="0 0 101 40" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">${s}</svg>`};
+function jag(id){const r=rng(hash(id)+7),d=[];for(let n=0;n<=26;n++)d.push(r()*6);const P=(m,rev)=>d.map((v,n)=>m(rev?26-n:n,v));
+  return `--jag:polygon(0 0,100% 0,${[...d.keys()].reverse().map(n=>`${n/.26}% calc(100% - ${d[n].toFixed(1)}px)`)});--jagb:polygon(0 0,100% 0,${d.map((v,n)=>`${100-n/.26}% calc(100% - ${v.toFixed(1)}px)`)});--jags:polygon(${d.map((v,n)=>`${n/.26}% ${(6-v).toFixed(1)}px`)},100% 100%,0 100%);--jagx:polygon(0 0,${d.slice(0,14).map((v,n)=>`calc(100% - ${v.toFixed(1)}px) ${n/.13}%`)},0 100%)`}
+const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.700 5.800 6.300.8-4.600 4.400 1.200 6.300-5.600-3.100-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z"/></svg>';
+
+/* dates */
+const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const D=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,m-1,d)};
+const days=s=>Math.round((D(s)-D(today()))/864e5),wd=s=>'日一二三四五六'[D(s).getDay()];
+const dot=s=>String(s||'').replaceAll('-','.');
+const past=t=>t.torn||t.date<today();
+const CUR={TWD:'NT$',JPY:'¥',KRW:'₩',HKD:'HK$',USD:'US$',SGD:'S$',THB:'฿'},money=(n,c)=>(CUR[c]||'NT$')+Number(n).toLocaleString('zh-TW');
+const fit=(s,w,mx)=>{let u=0;for(const c of String(s))u+=c.charCodeAt(0)>0x2e80?1:.62;return Math.max(1.5,Math.min(mx,w/Math.max(u,1)))};
+
+function rowHTML(t,tag='button'){
+  const n=days(t.date),st=t.torn?`<span>看過</span>${t.rating?`<span class="num">${+t.rating} 星</span>`:''}`:n>0?`<span>還有</span><span class="num">${n}</span><span>天</span>`:n===0?`<b>今天</b>`:`<span class="num">${esc(dot(t.date).slice(5))}</span><span>待撕票</span>`;
+  return `<${tag} class="row${t.torn?' torn':''}" data-id="${esc(t.id)}" style="${vars(t)};${jag(t.id)}"><span class="rm">${pic(t)}<span class="rt"><b>${esc(t.artist||'藝人名稱')}</b><span>${esc(t.tour||'')}</span><span>${esc(dot(t.date))}（${wd(t.date)}）</span><span>${esc([t.city,t.venue].filter(Boolean).join(' '))}</span></span></span><span class="rs">${st}</span></${tag}>`;
+}
+function tkHTML(t){
+  const f=(l,v,c='')=>v?`<div><dt>${l}</dt><dd class="${c}">${esc(v)}</dd></div>`:'<div></div>';
+  const songs=String(t.songs||'').split('\n').map(s=>s.trim()).filter(Boolean),no=String(hash(t.id)%1e8).padStart(8,'0');
+  return `<div class="tk${t.torn?' gone':''}" tabindex="0" role="button" aria-label="${esc(t.artist)}，按 Enter 翻面" style="${vars(t)};${jag(t.id)}"><div class="flip">
+  <div class="stub"><div class="face fr sf"><div><small>${esc(t.seat?'座位':'入場券')}</small><b style="font-size:1.05em;line-height:1.25;display:block;overflow-wrap:anywhere">${esc(t.seat||'自由入座')}</b><small class="num" style="font-size:1em">No. ${no}</small></div>${barcode(t.id)}</div><div class="face bk">請妥善保存票根<br>一人一票，憑票入場</div></div>
+  <div class="main"><div class="face fr"><div class="pic">${art(t)}</div><div class="fi"><h3 style="font-size:${fit(t.artist,17.2,2.9)}em">${esc(t.artist)}</h3><div class="tour">${esc(t.tour||'')}</div>
+  <dl>${f(`日期（${wd(t.date)}）`,dot(t.date),'num')}${f('開演',t.time,'num')}${f('場館',[t.city,t.venue].filter(Boolean).join(' '))}${f('票價',t.price!==''&&t.price!=null?money(t.price,t.cur):'')}</dl></div><div class="stamp">已入場<small>${esc(dot(t.date))}</small></div><div class="sheen"></div></div>
+  <div class="face bk"><div class="bi"><b>這一晚幾顆星</b><div class="rate">${[1,2,3,4,5].map(n=>`<button data-r="${n}" class="${n<=t.rating?'on':''}" aria-label="${n} 顆星">${star}</button>`).join('')}</div>
+  ${t.seat?`<h4>座位</h4><p>${esc(t.seat)}</p>`:''}${t.pal?`<h4>和誰去</h4><p>${esc(t.pal)}</p>`:''}<h4>心得</h4><p>${esc(t.memo||'還沒寫。從右上角的鉛筆補上。')}</p>${songs.length?`<h4>歌單，${songs.length} 首</h4><ol>${songs.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${/^https:\/\//.test(t.link||'')?`<h4>演出資訊</h4><p><a class="lk" href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.link.split('/')[2])}</a></p>`:''}</div></div></div></div></div>`;
+}
+
+/* interaction: tilt, flip, tear */
+function bind(el,t,o={}){
+  const flip=el.querySelector('.flip'),stub=el.querySelector('.stub');let g=null,done=t.torn;
+  const set=(k,v)=>el.style.setProperty(k,v),turn=()=>{const f=el.classList.toggle('flipped');set('--f',f?1:0);o.onFlip?.(f)};
+  const rest=()=>{el.classList.remove('drag');set('--rx','0deg');set('--ry','0deg');set('--mx','-60%')};
+  const tilt=e=>{const r=el.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));set('--rx',(.5-y)*22+'deg');set('--ry',(x-.5)*34+'deg');set('--mx',(x-.5)*70+'%')};
+  function tear(dx=20){
+    if(done)return;done=true;el.classList.add('tearing');rest();
+    const from=stub.style.transform||'none',b=stub.getBoundingClientRect();
+    const fin=()=>{el.classList.remove('tearing');el.classList.add('gone','hit');stub.style.transform=''};
+    if(calm.matches||!stub.animate)fin();else{const a=stub.animate([{transform:from==='none'?'translate(0,0) rotate(0deg)':from},{transform:`translate(${dx*.5}px,46px) rotate(16deg)`,offset:.3},{transform:`translate(${dx*2}px,${innerHeight}px) rotate(${dx<0?-70:70}deg)`}],{duration:850,easing:'cubic-bezier(.4,0,.8,.6)'});a.onfinish=a.oncancel=fin}
+    try{navigator.vibrate?.([12,30,40])}catch{}
+    confetti(b.left+b.width/2,b.top,pal(t));o.onTear?.();
+  }
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.rate,a')||e.button>0)return;g={x:e.clientX,y:e.clientY,m:0,tear:!done&&!o.lock&&!el.classList.contains('flipped')&&!!e.target.closest('.stub'),id:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch{}});
+  el.addEventListener('pointermove',e=>{
+    if(!g){if(e.pointerType==='mouse'&&!calm.matches){el.classList.remove('drag');tilt(e)}return}
+    if(e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;g.m=Math.max(g.m,Math.hypot(dx,dy));if(g.m<8)return;
+    if(g.tear){const p=Math.min(1,Math.hypot(dx,Math.max(0,dy))/120);el.classList.add('tearing');stub.style.transform=`translate(${dx*.12}px,${Math.max(0,dy)*.22}px) rotate(${p*13}deg)`;if(p>=1){g=null;tear(dx||20)}}
+    else{el.classList.add('drag');tilt(e)}
+  });
+  const up=e=>{if(!g)return;const k=g;g=null;if(k.tear&&k.m>=8){stub.style.transform='';el.classList.remove('tearing')}rest();if(e.type==='pointerup'&&k.m<8)turn()};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',()=>g||rest());
+  el.addEventListener('keydown',e=>{if(e.target===el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();turn()}});
+  el.querySelector('.rate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||o.lock)return;const n=+b.dataset.r===t.rating?0:+b.dataset.r;t.rating=n;el.querySelectorAll('.rate button').forEach((x,i)=>x.classList.toggle('on',i<n));o.onRate?.(n)});
+  return{tear,turn};
+}
+/* paper confetti */
+let bits=[],raf=0;
+function confetti(x,y,p){
+  if(calm.matches)return;const cv=$('fx'),c=cv.getContext('2d'),k=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*k;cv.height=innerHeight*k;c.setTransform(k,0,0,k,0,0);
+  for(let n=0;n<70;n++){const a=-Math.PI*Math.random(),v=4+Math.random()*9;bits.push({x:x+(Math.random()-.5)*200,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,r:Math.random()*6,w:5+Math.random()*7,s:.1+Math.random()*.25,c:[p[1],p[3],'#fff0f3','#ffdf4f'][n%4]})}
+  const step=()=>{c.clearRect(0,0,innerWidth,innerHeight);bits=bits.filter(b=>b.y<innerHeight+20);for(const b of bits){b.vy+=.28;b.vx*=.985;b.x+=b.vx;b.y+=b.vy;b.r+=b.s;c.save();c.translate(b.x,b.y);c.rotate(b.r);c.scale(1,Math.cos(b.r*2));c.fillStyle=b.c;c.fillRect(-b.w/2,-b.w/3,b.w,b.w*.66);c.restore()}raf=bits.length?requestAnimationFrame(step):0};
+  if(!raf)raf=requestAnimationFrame(step);
+}
+
+/* store: everything stays in this device's IndexedDB */
+let all=[],db=null,loaded=false,view='wallet',flt='all',year='all',cur=null,order=[],ctl=null;
+const ro=false,ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const clean=t=>Object.fromEntries(Object.entries(t).filter(([k,v])=>k[0]!=='_'&&v!==undefined));
+const done=tx=>new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=tx.onerror=()=>no(tx.error||new Error('tx'))}),got=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const openDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('ticket-wallet',1);q.onupgradeneeded=()=>{q.result.createObjectStore('tickets',{keyPath:'id'});q.result.createObjectStore('pics',{keyPath:'id'})};q.onsuccess=()=>{q.result.onclose=()=>{db=null};ok(q.result)};q.onerror=()=>no(q.error)});
+async function tx(names,fn){if(!db)db=await openDB();const t=db.transaction(names,'readwrite');fn(t);await done(t)}
+const oops=e=>toast(e?.name==='QuotaExceededError'?'手機空間不足，沒有存成功':'沒有存成功，請關掉 app 再開一次');
+let chain=Promise.resolve();const save=(names,fn)=>(chain=chain.then(()=>tx(names,fn)).then(()=>true,e=>{oops(e);return false}));
+function put(t){t={...t,at:Date.now()};const i=all.findIndex(x=>x.id===t.id);i<0?all.push(t):all[i]=t;save(['tickets'],x=>x.objectStore('tickets').put(clean(t)));draw()}
+function drop(t){all=all.filter(x=>x.id!==t.id);save(['tickets'],x=>x.objectStore('tickets').delete(t.id));draw()}
+const newId=(p='t')=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const say=s=>{$('note').textContent=s;$('note').hidden=!s};
+const hold=p=>pics.set(p.id,URL.createObjectURL(new Blob([p.buf],{type:p.type})));
+async function keepPic(blob){const p={id:newId('p'),type:blob.type,buf:await blob.arrayBuffer()};if(!await save(['pics'],x=>x.objectStore('pics').put(p)))throw new Error('save');hold(p);return p.id}
+const home=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+async function boot(){
+  try{
+    db=await openDB();const t=db.transaction(['tickets','pics']);const [a,p]=await Promise.all([got(t.objectStore('tickets').getAll()),got(t.objectStore('pics').getAll())]);
+    all=a;const used=new Set(a.map(x=>x.photo));try{used.add(JSON.parse(ls.get('tk-draft')||'{}').photo)}catch{}
+    const old=p.filter(x=>!used.has(x.id));p.forEach(x=>used.has(x.id)&&hold(x));if(old.length)save(['pics'],x=>old.forEach(o=>x.objectStore('pics').delete(o.id)));
+    if(ios()&&!home())say('先按 Safari 的「分享」→「加入主畫面」，再從桌面圖示打開。在這裡加的票不會帶過去。');
+  }catch{say('這個瀏覽器不能儲存資料，票關掉就會不見。請關閉私密瀏覽再試。')}
+  loaded=true;draw();bakNote();
+  try{const d=JSON.parse(ls.get('tk-draft')||'null');if(d?.id){const n=d._new;edit(d);if(n)ed._new=1;toast('接著填剛才那張票')}}catch{}
+}
+
+/* backup */
+const b64=buf=>new Promise(ok=>{const f=new FileReader;f.onload=()=>ok(String(f.result).split(',')[1]||'');f.readAsDataURL(new Blob([buf]))});
+function bakNote(){const d=+ls.get('tk-bak')||0,n=all.filter(t=>(t.at||0)>d).length;$('bks').textContent=(d?'上次備份是 '+new Date(d).toLocaleDateString('zh-TW')+(n?`，之後有 ${n} 張票新增或修改過。`:'，目前都是最新的。'):'還沒有備份過。')+'票只存在這支手機裡，刪掉桌面圖示就會不見，記得把備份檔存到「檔案」或 iCloud。';$('bko').disabled=!all.length}
+async function makeBak(){const p=db?await got(db.transaction('pics').objectStore('pics').getAll()):[],used=new Set(all.map(t=>t.photo)),o={};for(const x of p)if(used.has(x.id))o[x.id]={type:x.type,data:await b64(x.buf)};return new File([JSON.stringify({app:'ticket-wallet',v:1,made:Date.now(),tickets:all.map(clean),pics:o})],`票根夾備份-${today()}.json`,{type:'application/json'})}
+async function hand(f){
+  const ok=()=>{ls.set('tk-bak',Date.now());bakNote();toast('備份好了')};
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});ok()}catch(e){if(e.name==='NotAllowedError')toast('備份檔準備好了','儲存',()=>hand(f))}return}
+  const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);ok();
+}
+const TXT={artist:60,tour:80,date:10,time:5,venue:60,city:30,seat:40,cur:3,pal:60,memo:2000,songs:4000,color:10,pattern:10,link:500,kv:120000};
+function tidy(t){
+  if(!t||!/^[\w-]{1,40}$/.test(t.id)||!/^\d{4}-\d\d-\d\d$/.test(t.date)||typeof t.artist!=='string'||!t.artist.trim())return null;
+  const o={id:t.id,torn:t.torn===true,rating:Math.min(5,Math.max(0,Math.round(+t.rating)||0)),price:t.price===''||t.price==null||!isFinite(t.price)?'':+t.price,at:Math.min(+t.at||0,Date.now())};
+  for(const k in TXT)if(typeof t[k]==='string')o[k]=t[k].slice(0,TXT[k]);if(o.kv&&!/^<svg[\s>]/.test(o.kv))delete o.kv;if(o.time&&!/^\d\d:\d\d$/.test(o.time))o.time='';if(/^[\w-]{1,60}$/.test(t.photo||''))o.photo=t.photo;return o;
+}
+async function restore(file){
+  if(!file)return;let o;try{o=JSON.parse(await file.text());if(o.app!=='ticket-wallet'||!Array.isArray(o.tickets))throw 0}catch{toast('這不是票根夾的備份檔');return}
+  const good=o.tickets.map(tidy).filter(Boolean);if(!good.length){toast('備份檔裡沒有可以用的票');return}
+  const T=good.filter(t=>{const m=all.find(x=>x.id===t.id);return !m||(m.at||0)<t.at}),P=[];
+  for(const t of T){const p=o.pics?.[t.photo];if(p&&/^image\/(jpeg|png|webp|gif)$/.test(p.type)&&typeof p.data==='string')try{P.push({id:t.photo,type:p.type,buf:Uint8Array.from(atob(p.data),c=>c.charCodeAt(0)).buffer})}catch{delete t.photo}else if(!pics.has(t.photo))delete t.photo}
+  if(!T.length){toast('備份裡的票都已經在票夾裡了');return}
+  if(!await save(['tickets','pics'],x=>{P.forEach(p=>x.objectStore('pics').put(p));T.forEach(t=>x.objectStore('tickets').put(t))}))return;
+  P.forEach(hold);all=[...all.filter(x=>!T.some(t=>t.id===x.id)),...T];draw();bakNote();toast(`還原了 ${T.length} 張票`);
+}
+
+/* views */
+function sorted(){const up=all.filter(t=>!past(t)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),old=all.filter(past).sort((a,b)=>String(b.date).localeCompare(String(a.date)));return[up,old]}
+function draw(){
+  if(!loaded)return;
+  const [up,old]=sorted(),q=$('q').value.trim().toLowerCase(),hit=t=>!q||[t.artist,t.tour,t.venue,t.city,t.date,t.songs,t.pal].join(' ').toLowerCase().includes(q);
+  const none=!all.length;$('empty').hidden=!none;$('tools').hidden=none;$('lw').hidden=none;
+  if(none){if(!$('demo').firstChild)demo();$('first').hidden=ro}else $('demo').innerHTML='';
+  drawNext(up[0]);
+  const book=mode==='book';$('sbox').hidden=$('flt').hidden=book;$('ix').hidden=!book;$('md').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  if(book&&!none){drawBook(up,old);if(view==='review')drawReview();return}shown='';
+  const A=flt==='past'?[]:up.filter(hit),B=flt==='up'?[]:old.filter(hit);order=[...A,...B].map(t=>t.id);
+  let h=A.length?`<h2>即將到來</h2><div class="rows">${A.map(t=>rowHTML(t)).join('')}</div>`:'',y='';
+  const by={};B.forEach(t=>(by[String(t.date).slice(0,4)]??=[]).push(t));
+  for(y of Object.keys(by).sort().reverse())h+=`<h2>${esc(y)} 年看過 ${by[y].length} 場</h2><div class="rows">${by[y].map(t=>rowHTML(t)).join('')}</div>`;
+  $('list').innerHTML=h||`<p class="zero">${q?'找不到符合的票':flt==='up'?'還沒有下一場，去搶票吧':'還沒有看過的票'}</p>`;
+  if(view==='review')drawReview();
+}
+let mode='book',shown='',leaves=[],keep=0;try{mode=localStorage.getItem('tk-mode')==='list'?'list':'book'}catch{}
+const mini=t=>`<button data-id="${esc(t.id)}" style="${vars(t)};${jag(t.id)}" aria-label="${esc(t.artist+' '+t.date)}"><span class="mini${t.torn?' t':''}">${pic(t).replace('</span>',(t.torn?'':`<span class="tag">${days(t.date)>0?days(t.date)+' 天後':days(t.date)===0?'今天':'待撕票'}</span>`)+'</span>')}<span class="tx"><b>${esc(t.artist)}</b><span class="num">${esc(dot(t.date))}</span></span></span></button>`;
+function drawBook(up,old){
+  const G=up.length?[['即將到來',up]]:[],by={};old.forEach(t=>(by[String(t.date).slice(0,4)]??=[]).push(t));Object.keys(by).sort().reverse().forEach(y=>G.push([y+' 年',by[y]]));
+  order=G.flatMap(g=>g[1].map(t=>t.id));leaves=[];G.forEach(([l,a])=>{for(let i=0;i<a.length;i+=4)leaves.push({l,n:a.length,a:a.slice(i,i+4),first:!i})});
+  const N=leaves.length,h=`<div class="binder"><div class="pages" id="pg" tabindex="0" aria-label="票卡夾，左右滑動翻頁">${leaves.map((f,i)=>`<section style="z-index:${N-i}"><div class="leaf"><h3>${esc(f.l)}<span>${f.n} 張</span></h3><div class="pk">${f.a.map(mini).join('')}${[...Array(4-f.a.length)].map((_,k)=>ro?'<button class="plus" disabled></button>':`<button class="plus" data-add aria-label="新增票券"${k?' tabindex="-1"':''}><svg class="i" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>`).join('')}</div></div></section>`).join('')}</div><div class="rings">${'<i></i>'.repeat(4)}</div></div><div class="pgn"><button class="ib" id="pa" aria-label="上一頁"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span class="num" id="pn"></span><button class="ib" id="pb" aria-label="下一頁"><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>`;
+  $('ix').innerHTML=G.map(([l])=>`<button data-l="${esc(l)}">${esc(l)}</button>`).join('');
+  if(h!==shown){shown=h;$('list').innerHTML=h;const p=$('pg');p.scrollLeft=Math.min(keep,N-1)*p.clientWidth;p.addEventListener('scroll',()=>requestAnimationFrame(leaf),{passive:true});
+    p.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();flipTo(keep+(e.key==='ArrowRight'?1:-1))}};$('pa').onclick=()=>flipTo(keep-1);$('pb').onclick=()=>flipTo(keep+1)}
+  leaf();
+}
+const flipTo=i=>{const p=$('pg');p&&p.scrollTo({left:Math.max(0,Math.min(leaves.length-1,i))*p.clientWidth,behavior:calm.matches?'auto':'smooth'})};
+/* the scroller moves sideways; each leaf cancels that and turns on the rings instead */
+function leaf(){
+  const p=$('pg');if(!p||!p.clientWidth)return;const W=p.clientWidth,x=p.scrollLeft/W;keep=Math.max(0,Math.min(leaves.length-1,Math.round(x)));
+  [...p.children].forEach((s,i)=>{const o=i-x,el=s.firstChild;el.style.visibility=o<=-.98||o>1.02?'hidden':'';if(!calm.matches)el.style.transform=`translateX(${-o*W}px)`+(o<0?` perspective(1300px) rotateY(${o*112}deg)`:'')});
+  $('pn').textContent=`${keep+1} / ${leaves.length}`;$('pa').disabled=!keep;$('pb').disabled=keep>=leaves.length-1;
+  $('ix').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===leaves[keep]?.l));
+}
+addEventListener('resize',()=>{const p=$('pg');if(p){p.scrollLeft=keep*p.clientWidth;leaf()}});
+function drawNext(t){
+  const n=$('next');n.hidden=!t;if(!t){n.innerHTML='';return}
+  n.dataset.id=t.id;n.style.cssText=vars(t);const d=days(t.date);
+  n.innerHTML=`<div class="pic">${art(t)}</div><div class="in"><p>下一場 ${esc(t.artist)}</p><div class="big num">${d?`${d}<small>天</small>`:'<small style="font-size:40px;padding:12px 0">就是今天</small>'}</div><div class="clock num" id="clk"></div></div>`;tick();
+}
+function tick(){
+  const c=$('clk'),t=c&&all.find(x=>x.id===$('next').dataset.id);if(!t)return;
+  if(!t.time){c.textContent=`${dot(t.date)}（${wd(t.date)}）`;return}
+  const [h,m]=t.time.split(':').map(Number),e=D(t.date);e.setHours(h,m,0);const s=Math.floor((e-Date.now())/1000);
+  c.textContent=s<=0?`${t.time} 已開演`:s<86400?`倒數 ${pad(s/3600|0)}:${pad(s/60%60|0)}:${pad(s%60)}`:`${dot(t.date)}（${wd(t.date)}）${t.time} 開演`;
+}
+let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();draw()}else tick()},1000);
+function demo(){
+  const t={id:'demo',artist:'夜行電車',tour:'末班車之後 示範巡迴',date:today(),time:'19:30',venue:'示範小巨蛋',city:'台北',seat:'A 區 12 排 8 號',price:2800,cur:'TWD',color:'pink',pattern:'stage',rating:4,memo:'這裡會放你的心得。最後一首全場大合唱，走出來嗓子都啞了。',songs:'首班車\n月台上的雨\n末班車之後'};
+  $('demo').innerHTML=tkHTML(t);bind($('demo').firstChild,t,{onTear(){toast('就是這樣撕','再來一張',()=>{if(!all.length)demo()})}});
+}
+function drawReview(){
+  bakNote();
+  const years=[...new Set(all.filter(past).map(t=>String(t.date).slice(0,4)))].sort().reverse();if(year!=='all'&&!years.includes(year))year='all';
+  const L=all.filter(t=>past(t)&&(year==='all'||String(t.date).startsWith(year))),cnt=k=>{const m={};L.forEach(t=>{const v=String(t[k]||'').trim();if(v)m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const ar=cnt('artist'),ve=cnt('venue'),sum={};L.forEach(t=>{if(+t.price)sum[t.cur||'TWD']=(sum[t.cur||'TWD']||0)+ +t.price});
+  if(!L.length&&year==='all'){$('rv').innerHTML='<p class="zero">看完第一場、撕下票根後，這裡會開始累積你的現場紀錄。</p>';return}
+  const cols=year==='all'?years.slice().reverse().slice(-12):[...Array(12)].map((_,i)=>pad(i+1)),inC=(t,c)=>year==='all'?String(t.date).startsWith(c):String(t.date).slice(5,7)===c;
+  const S=L.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))),bars=e=>`<div class="bars">${e.slice(0,5).map(([k,v])=>`<div><p><span>${esc(k)}</span><b class="num">${v} 場</b></p><i style="width:${v/e[0][1]*100}%"></i></div>`).join('')}</div>`;
+  const best=L.filter(t=>t.rating).sort((a,b)=>b.rating-a.rating||String(b.date).localeCompare(String(a.date))).slice(0,3);
+  $('rv').innerHTML=`<div class="chips"><button data-y="all" aria-pressed="${year==='all'}">全部</button>${years.map(y=>`<button data-y="${esc(y)}" aria-pressed="${y===year}">${esc(y)}</button>`).join('')}</div>
+  <div class="kpi"><div><div class="n num">${L.length}</div><b>場演唱會</b></div><ul><li>藝人 <b>${ar.length}</b></li><li>場館 <b>${ve.length}</b></li><li>票錢 <b>${Object.entries(sum).map(([c,n])=>esc(money(n,c))).join('<br>')||'未填'}</b></li></ul></div>
+  <h2>${year==='all'?'每年的票根':'每個月的票根'}</h2><div class="cal">${cols.map(c=>`<div>${S.filter(t=>inC(t,c)).map(t=>`<button data-id="${esc(t.id)}" style="${vars(t)}" aria-label="${esc(t.artist+' '+t.date)}"></button>`).join('')}</div>`).join('')}</div><div class="calx num">${cols.map(c=>`<span>${year==='all'?esc(c):+c}</span>`).join('')}</div>
+  ${ar.length?`<h2>最常看的藝人</h2>${bars(ar)}`:''}${ve.length?`<h2>最常去的場館</h2>${bars(ve)}`:''}${best.length?`<h2>星星最多的夜晚</h2><div class="rows">${best.map(t=>rowHTML(t)).join('')}</div>`:''}`;
+}
+function go(v){view=v;$('wallet').hidden=v!=='wallet';$('review').hidden=v!=='review';if(v==='wallet')requestAnimationFrame(()=>{const p=$('pg');if(p){p.scrollLeft=keep*p.clientWidth;leaf()}});$('ttl').textContent=v==='review'?'現場回顧':'演唱會票根夾';document.querySelectorAll('nav .tab').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));draw()}
+
+/* viewer */
+let back=null;
+function open(id,from,dir=0){
+  const t=all.find(x=>x.id===id);if(!t)return;cur=id;if(!order.includes(id))order=sorted().flat().map(x=>x.id);
+  if($('viewer').hidden){back=document.activeElement;$('viewer').hidden=false;$('app').inert=true}
+  $('viewer').style.cssText=vars(t);const st=$('stage');st.innerHTML=tkHTML(t);const el=st.firstChild;
+  ctl=bind(el,t,{lock:ro,onTear(){const was={...all.find(x=>x.id===id)};put({...was,torn:true});ui();toast('票根撕下來了','接回去',()=>{put({...(all.find(x=>x.id===id)||was),torn:false});if(cur===id&&!$('viewer').hidden)open(id)})},onRate(n){const c=all.find(x=>x.id===id);if(c)put({...c,rating:n})},onFlip:ui});
+  ui();el.focus({preventScroll:true});
+  if(!calm.matches&&el.animate){const r=el.getBoundingClientRect();
+    if(from){const b=from.getBoundingClientRect();el.animate([{transform:`translate(${b.left+b.width/2-r.left-r.width/2}px,${b.top+b.height/2-r.top-r.height/2}px) scale(.42) rotate(${from.closest(".pk")?0:-90}deg)`,opacity:.4},{transform:'none',opacity:1}],{duration:480,easing:'cubic-bezier(.2,1.2,.4,1)'})}
+    else if(dir)el.animate([{transform:`translateX(${dir*90}vw) rotate(${dir*14}deg)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,1.15,.4,1)'})}
+}
+function ui(){
+  const t=all.find(x=>x.id===cur);if(!t)return;const i=order.indexOf(cur),fl=$('stage').firstChild?.classList.contains('flipped');
+  $('vn').textContent=`${i+1} / ${order.length}`;$('vp').disabled=i<=0;$('vq').disabled=i>=order.length-1;$('ve').style.visibility=$('vd').style.visibility=ro?'hidden':'';
+  $('vt').textContent=t.torn||ro||fl?(fl?'翻回正面':'翻到背面'):'撕下票根';$('vt').classList.toggle('q',!!(t.torn||ro||fl));
+  $('vh').textContent=fl?'點星星打分數':t.torn||ro?'拖曳看反光，點一下翻面':'拖曳看反光，點一下翻面，往下拉可撕票根';
+}
+function close(){$('viewer').hidden=true;$('stage').innerHTML='';$('app').inert=false;cur=null;back?.isConnected&&back.focus({preventScroll:true})}
+const step=d=>{const n=order[order.indexOf(cur)+d];if(n)open(n,null,d)};
+
+/* form */
+let ed=null;const F=['artist','tour','date','time','venue','city','seat','price','cur','pal','memo','songs'];
+function read(){const o={...ed};F.forEach(k=>o[k]=$('f-'+k).value.trim());o.price=o.price===''?'':Number(o.price);o.torn=$('f-torn').checked;return o}
+function edit(t){
+  ed=t?{...t}:{id:newId(),cur:'TWD',color:Object.keys(PAL)[all.length%7],pattern:Object.keys(PT)[all.length%5],rating:0,torn:false,date:'',_new:1};
+  F.forEach(k=>$('f-'+k).value=ed[k]??'');$('f-cur').value=ed.cur||'TWD';$('f-torn').checked=!!ed.torn;$('f-photo').value='';
+  $('st').textContent=ed._new?'新增票券':'編輯票券';$('sv').textContent=ed._new?'收進票夾':'儲存修改';
+  $('sc').innerHTML=Object.entries(PAL).map(([k,p])=>`<label><input type="radio" name="color" id="c-${k}" value="${k}" aria-label="${p[0]}"${k===ed.color?' checked':''}><span style="--c:${p[1]}"></span></label>`).join('');
+  $('dl-venue').innerHTML=[...new Set(all.map(x=>x.venue).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  $('pz').textContent='';$('sheet').hidden=false;$('app').inert=true;$('viewer').inert=true;$('fm').scrollTop=0;prev();
+}
+function prev(){
+  const o=read();$('pre').innerHTML=rowHTML({...o,date:o.date||today()},'div');
+  $('sp').innerHTML=Object.entries(PT).map(([k,n])=>`<label><input type="radio" name="pattern" id="p-${k}" value="${k}" aria-label="${n}"${k===ed.pattern?' checked':''}><span>${art({id:ed.id,color:ed.color,pattern:k})}</span></label>`).join('');
+  $('sr').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" class="${n<=ed.rating?'on':''}" aria-label="${n} 顆星">${star}</button>`).join('');
+  $('gi').href='https://www.google.com/search?udm=2&q='+encodeURIComponent([$('f-artist').value.trim(),$('f-tour').value.trim(),$('f-date').value.slice(0,4),'演唱會 主視覺 海報'].filter(Boolean).join(' '));const p=!!(ed.photo||ed.kv);$('phx').hidden=!p;$('pht').textContent=p?'換一張圖':'選一張圖';
+}
+let preT=0;const soon=()=>{clearTimeout(preT);preT=setTimeout(()=>{if(ed){const o=read();$('pre').innerHTML=rowHTML({...o,date:o.date||today()},'div')}},80)};
+function shut(){ls.set('tk-draft',null);$('sheet').hidden=true;$('viewer').inert=false;$('app').inert=!$('viewer').hidden;ed=null}
+function shrink(f,mx=1200){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('x')),'image/jpeg',.84)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('x'))};im.src=u})}
+$('f-photo').onchange=e=>take(e.target.files[0]);
+addEventListener('paste',e=>{if(!ed||$('phf').hidden)return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();take(f)}});
+$('gi').onclick=()=>prev();$('pz').addEventListener('input',()=>{$('pz').textContent=''});
+addEventListener('visibilitychange',()=>{if(document.hidden&&ed)ls.set('tk-draft',JSON.stringify(read()))});
+async function take(f){
+  const me=ed;if(!f||!me)return;$('pht').textContent='處理中…';$('sv').disabled=true;
+  try{const id=await keepPic(await shrink(f));if(ed===me)ed.photo=id}
+  catch{toast('這張照片讀不進來，換一張 JPG 或 PNG 試試')}
+  $('sv').disabled=false;if(ed)prev();
+}
+$('phx').onclick=()=>{delete ed.photo;delete ed.kv;$('f-photo').value='';prev()};
+$('fm').addEventListener('input',e=>{if(e.target.name==='color'){ed.color=e.target.value;prev();return}if(e.target.name==='pattern'){ed.pattern=e.target.value;delete ed.kv;prev();$('p-'+ed.pattern).focus();return}if(e.target.id!=='f-photo')soon()});
+$('sr').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.r;ed.rating=n===ed.rating?0:n;prev();$('sr').children[n-1].focus()};
+$('fm').onsubmit=e=>{
+  e.preventDefault();if(!ed||$('sv').disabled)return;const o=read(),fresh=o._new;delete o._new;
+  if(!o.artist){$('f-artist').value='';$('f-artist').reportValidity();return}
+  shut();$('q').value='';if(fresh){flt='all';marks()}put(o);if(fresh){go('wallet');open(o.id,$('add'))}else if(cur)open(cur);
+};
+
+/* toast */
+let tt=0;
+function toast(s,act,fn,end){const b=$('toast');clearTimeout(tt);b._end?.();b._end=end;b.hidden=false;b.children[0].textContent=s;const k=b.children[1];k.hidden=!act;k.textContent=act||'';k.onclick=()=>{b.hidden=true;b._end=null;clearTimeout(tt);fn()};tt=setTimeout(()=>{b.hidden=true;const f=b._end;b._end=null;f?.()},act?6500:3500)}
+const marks=()=>$('flt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===flt));
+
+/* events */
+$('q').oninput=draw;$('flt').onclick=e=>{const f=e.target.dataset.f;if(f){flt=f;marks();draw()}};
+$('list').onclick=$('rv').onclick=e=>{const y=e.target.closest('[data-y]');if(y){year=y.dataset.y;drawReview();return}const r=e.target.closest('[data-id]');if(r)open(r.dataset.id,r);else if(e.target.closest('[data-add]'))edit()};
+$('md').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mode=b.dataset.m;try{localStorage.setItem('tk-mode',mode)}catch{}draw()};
+$('ix').onclick=e=>{const b=e.target.closest('[data-l]');if(b)flipTo(leaves.findIndex(f=>f.l===b.dataset.l))};
+$('next').onclick=()=>open($('next').dataset.id,$('next'));
+document.querySelectorAll('nav .tab').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('add').onclick=$('first').onclick=()=>{if(!loaded){toast('票夾還在打開，等一下再新增');return}edit()};
+$('vx').onclick=close;$('sx').onclick=shut;$('vp').onclick=()=>step(-1);$('vq').onclick=()=>step(1);
+$('vt').onclick=()=>{const t=all.find(x=>x.id===cur);if(!t)return;t.torn||ro||$('stage').firstChild.classList.contains('flipped')?ctl.turn():ctl.tear()};
+$('ve').onclick=()=>{const t=all.find(x=>x.id===cur);t&&edit(t)};
+$('vd').onclick=()=>{const t=all.find(x=>x.id===cur);if(!t)return;close();drop(t);toast(`已刪除「${t.artist}」`,'復原',()=>put(t)
+)};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('sheet').hidden)shut();else if(!$('viewer').hidden)close()}else if(!$('viewer').hidden&&$('sheet').hidden){if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)}});
+
+$('bko').onclick=async()=>{try{await hand(await makeBak())}catch{toast('備份沒有成功，請再試一次')}};
+$('bki').onclick=$('bk2').onclick=()=>$('bkf').click();$('bkf').onchange=e=>{const f=e.target.files[0];e.target.value='';restore(f)};
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot();
+}
+</script>
+</body>
+</html>

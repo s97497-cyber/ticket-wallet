@@ -662,7 +662,7 @@ function open(id,from,dir=0){
   const t=all.find(x=>x.id===id);if(!t)return;cur=id;if(!order.includes(id))order=sorted().flat().map(x=>x.id);
   if($('viewer').hidden){back=document.activeElement;$('viewer').hidden=false;$('app').inert=true}
   $('viewer').style.cssText=vars(t);document.querySelector('#viewer .field').innerHTML=art(t);const st=$('stage');st.innerHTML=tkHTML(t);const el=st.firstChild;
-  ctl=bind(el,t,{lock:ro,onTear(){const was={...all.find(x=>x.id===id)};put({...was,torn:true});ui();toast('票根撕下來了','接回去',()=>{put({...(all.find(x=>x.id===id)||was),torn:false});if(cur===id&&!$('viewer').hidden)open(id)})},onRate(n){const c=all.find(x=>x.id===id);if(c)put({...c,rating:n})},onFlip:ui,wait:650,tap(){if(!alone())return false;solo(false);return true}});
+  ctl=bind(el,t,{lock:ro,onTear(){const was={...all.find(x=>x.id===id)};put({...was,torn:true});ui()},onRate(n){const c=all.find(x=>x.id===id);if(c)put({...c,rating:n})},onFlip:ui,wait:650,tap(){if(!alone())return false;solo(false);return true}});
   ui();solo(!!from);if($('viewer').classList.contains('ly'))lyrics(true);el.focus({preventScroll:true});
   if(!calm.matches&&el.animate){const r=el.getBoundingClientRect();
     if(from){const b=from.getBoundingClientRect();el.animate([{transform:`translate(${b.left+b.width/2-r.left-r.width/2}px,${b.top+b.height/2-r.top-r.height/2}px) scale(.42)`,opacity:.4},{transform:'none',opacity:1}],{duration:480,easing:'cubic-bezier(.2,1.2,.4,1)'})}

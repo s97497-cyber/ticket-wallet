@@ -297,10 +297,8 @@ nav .add{width:60px;height:60px;border-radius:50%;color:var(--red);-webkit-mask:
 .bar{padding:calc(8px + var(--sat)) 14px 4px;position:relative;z-index:3}
 #viewer .bar .num{font-size:14px;font-weight:600;color:#ffffffc7}
 #viewer .ib{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-#stage .tk{--w:min(80vw,340px,calc((100dvh - 262px - var(--sat) - var(--sab))/1.74))}
-.vb{max-width:420px;padding:0 24px calc(12px + var(--sab))}.vb .hint{font-size:14px;line-height:1.45;color:#ffffffc7;margin:0;text-wrap:balance}
-.vb .tr{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;justify-items:center;gap:0}.vb .tr .ib{width:64px;height:64px}.vb .tr .ib svg{width:38px;height:38px;fill:currentColor;stroke:none}
-.vb .ac{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:8px}
+#stage .tk{--w:min(80vw,340px,calc((100dvh - 186px - var(--sat) - var(--sab))/1.74))}
+.vb{max-width:420px;padding:0 24px calc(12px + var(--sab))}.vb .ac{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;gap:0}.ac .ib{width:auto;height:56px}.ac .ib svg{width:34px;height:34px;fill:currentColor;stroke:none}
 .ac button{height:52px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:500;color:#ffffffc7;border-radius:14px}.ac button svg{width:23px;height:23px}.ac button[aria-pressed=true]{color:#fff;background:#ffffff2b}
 .tk:focus-visible{outline:none}[data-kb] .tk:focus-visible{outline:3px solid #8fd0ff;outline-offset:6px;border-radius:14px}
 #stage{transition:transform .7s cubic-bezier(.3,1.1,.4,1)}#viewer .bar,#viewer .vb{transition:opacity .4s,transform .5s cubic-bezier(.3,1.1,.4,1)}
@@ -375,7 +373,7 @@ nav .add{width:60px;height:60px;border-radius:50%;color:var(--red);-webkit-mask:
   <div id="stage"></div>
   <div id="lyr" aria-label="歌單"></div>
   <p id="sh">點一下顯示按鈕</p>
-  <div class="vb"><div class="tr"><button class="ib" id="vp" aria-label="上一張"><svg class="i" viewBox="0 0 24 24"><path d="M20 5.500v13L12.500 12zM11.500 5.500v13L4 12z"/></svg></button><p class="hint" id="vh"></p><button class="ib" id="vq" aria-label="下一張"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.500v13l7.500-6.500zM12.500 5.500v13L20 12z"/></svg></button></div><div class="ac"><button id="vl" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg>歌單</button><button id="ve"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z"/></svg>編輯</button><button id="vd"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>刪除</button></div></div>
+  <div class="vb"><div class="ac"><button class="ib" id="vp" aria-label="上一張"><svg class="i" viewBox="0 0 24 24"><path d="M20 5.500v13L12.500 12zM11.500 5.500v13L4 12z"/></svg></button><button id="vl" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg>歌單</button><button id="ve"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z"/></svg>編輯</button><button id="vd"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>刪除</button><button class="ib" id="vq" aria-label="下一張"><svg class="i" viewBox="0 0 24 24"><path d="M4 5.500v13l7.500-6.500zM12.500 5.500v13L20 12z"/></svg></button></div></div>
 </section>
 
 <section class="over" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden>
@@ -672,11 +670,11 @@ function open(id,from,dir=0){
 function ui(){
   const t=all.find(x=>x.id===cur);if(!t)return;const i=order.indexOf(cur),fl=$('stage').firstChild?.classList.contains('flipped');
   $('vn').textContent=`${i+1} / ${order.length}`;$('vp').disabled=i<=0;$('vq').disabled=i>=order.length-1;$('ve').style.visibility=$('vd').style.visibility=ro?'hidden':'';
-  $('vh').textContent=fl?'點星星打分數，點票翻回正面':t.torn?'點一下翻面':'點一下翻面，票根往下拉可以撕';
+  
 }
 function lyrics(on){
   const t=all.find(x=>x.id===cur),v=$('viewer'),L=String(t?.songs||'').split('\n').map(s=>s.trim()).filter(Boolean);v.classList.toggle('ly',on);$('vl').setAttribute('aria-pressed',on);if(!on){if(t)ui();return}
-  $('vh').textContent=(L.length?`共 ${L.length} 首，`:'')+'再按一次歌單回到票券';
+  
   $('lyr').innerHTML=L.length?L.map((s,i)=>`<button class="${i?'':'on'}">${esc(s)}</button>`).join(''):'<p>這場還沒記歌單。</p><button class="btn on" data-e>補上歌單</button>';$('lyr').scrollTop=0;
 }
 let lyT=0;const lyOn=()=>{const p=$('lyr'),y=p.getBoundingClientRect().top+p.clientHeight*.22,b=[...p.querySelectorAll('button:not([data-e])')];if(!b.length)return;const near=p.scrollTop<8?b[0]:b.reduce((a,x)=>Math.abs(x.getBoundingClientRect().top-y)<Math.abs(a.getBoundingClientRect().top-y)?x:a);b.forEach(x=>x.classList.toggle('on',x===near))};

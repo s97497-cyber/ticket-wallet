@@ -297,7 +297,7 @@ nav .add{width:60px;height:60px;border-radius:50%;color:var(--red);-webkit-mask:
 .bar{padding:calc(8px + var(--sat)) 14px 4px;position:relative;z-index:3}
 #viewer .bar .num{font-size:14px;font-weight:600;color:#ffffffc7}
 #viewer .ib{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-#stage .tk{--w:min(80vw,340px,calc((100dvh - 186px - var(--sat) - var(--sab))/1.74))}
+#stage .tk{--w:min(70vw,300px,calc((100dvh - 236px - var(--sat) - var(--sab))/1.74))}
 .vb{max-width:420px;padding:0 24px calc(12px + var(--sab))}.vb .ac{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;gap:0}.ac .ib{width:auto;height:56px}.ac .ib svg{width:34px;height:34px;fill:currentColor;stroke:none}
 .ac button{height:52px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;font-weight:500;color:#ffffffc7;border-radius:14px}.ac button svg{width:23px;height:23px}.ac button[aria-pressed=true]{color:#fff;background:#ffffff2b}
 .tk:focus-visible{outline:none}[data-kb] .tk:focus-visible{outline:3px solid #8fd0ff;outline-offset:6px;border-radius:14px}
@@ -652,7 +652,7 @@ let idle=0;
 const alone=()=>$('viewer').classList.contains('solo');
 function solo(on){
   const v=$('viewer'),bar=v.querySelector('.bar'),vb=v.querySelector('.vb'),el=$('stage').firstChild;clearTimeout(idle);
-  if(on&&el){v.style.setProperty('--sy',(vb.offsetHeight-bar.offsetHeight)/2+'px');v.style.setProperty('--sc',Math.max(1,Math.min(1.22,innerWidth*.9/el.offsetWidth,innerHeight*.84/el.offsetHeight)).toFixed(3))}
+  if(on&&el){v.style.setProperty('--sy',(vb.offsetHeight-bar.offsetHeight)/2+'px');v.style.setProperty('--sc',Math.max(1,Math.min(1.12,innerWidth*.78/el.offsetWidth,innerHeight*.76/el.offsetHeight)).toFixed(3))}
   v.classList.toggle('solo',on);bar.inert=vb.inert=on;
   if(on){const n=+ls.get('tk-hint')||0;$('sh').classList.toggle('on',n<4);if(n<4)ls.set('tk-hint',n+1)}
   else idle=setTimeout(()=>{if(v.hidden)return;const busy=!$('sheet').hidden||v.classList.contains('ly')||$('stage').firstChild?.classList.contains('flipped');solo(!busy)},6000);
@@ -749,7 +749,7 @@ $('bki').onclick=$('bk2').onclick=()=>$('bkf').click();$('bkf').onchange=e=>{con
 for(const k of ['tk-key','tk-use','tk-fast'])ls.set(k,null); /* left over from the removed reader */
 navigator.storage?.persist?.().catch(()=>{});
 /* updates itself: look on opening and on coming back, and swap when nothing is open */
-const BUILD='2026.12.29-2047';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
+const BUILD='2026.12.29-2053';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 function swap(){if(!ready||ed||!$('viewer').hidden||!$('sheet').hidden)return;try{if(sessionStorage.getItem('tk-to')===ready)return;sessionStorage.setItem('tk-to',ready)}catch{return}location.reload()}
 async function freshen(){

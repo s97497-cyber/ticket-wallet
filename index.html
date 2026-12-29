@@ -356,7 +356,7 @@ nav .add{width:60px;height:60px;border-radius:50%;color:var(--red);-webkit-mask:
       <div id="list"><p class="zero">正在打開票夾…</p></div>
     </div>
   </main>
-  <main id="review" hidden><div class="wrap" id="rv"></div><div class="wrap"><section class="gl bak"><h2>備份</h2><p id="bks"></p><div><button class="btn" id="bko">備份票夾</button><button class="btn q" id="bki">還原備份</button></div></section></div><input id="bkf" type="file" accept=".json,application/json" hidden></main>
+  <main id="review" hidden><div class="wrap" id="rv"></div><div class="wrap"><section class="gl bak"><h2>備份</h2><p id="bks"></p><div><button class="btn" id="bko">備份票夾</button><button class="btn q" id="bki">還原備份</button></div><p id="ver" style="margin:18px 0 0;font-size:13px;text-align:center"></p></section></div><input id="bkf" type="file" accept=".json,application/json" hidden></main>
   <nav>
     <button id="next" hidden></button>
     <div class="tabs">
@@ -678,7 +678,7 @@ function lyrics(on){
   $('lyr').innerHTML=L.length?L.map((s,i)=>`<button class="${i?'':'on'}">${esc(s)}</button>`).join(''):'<p>這場還沒記歌單。</p><button class="btn on" data-e>補上歌單</button>';$('lyr').scrollTop=0;
 }
 let lyT=0;const lyOn=()=>{const p=$('lyr'),y=p.getBoundingClientRect().top+p.clientHeight*.22,b=[...p.querySelectorAll('button:not([data-e])')];if(!b.length)return;const near=p.scrollTop<8?b[0]:b.reduce((a,x)=>Math.abs(x.getBoundingClientRect().top-y)<Math.abs(a.getBoundingClientRect().top-y)?x:a);b.forEach(x=>x.classList.toggle('on',x===near))};
-function close(){lyrics(false);clearTimeout(idle);$('viewer').hidden=true;$('stage').innerHTML='';$('app').inert=false;cur=null;back?.isConnected&&back.focus({preventScroll:true})}
+function close(){lyrics(false);clearTimeout(idle);$('viewer').hidden=true;$('stage').innerHTML='';$('app').inert=false;cur=null;back?.isConnected&&back.focus({preventScroll:true});setTimeout(()=>swap(),400)}
 const step=d=>{const n=order[order.indexOf(cur)+d];if(n)open(n,null,d)};
 
 /* form */
@@ -699,7 +699,7 @@ function prev(){
   $('gi').href='https://www.google.com/search?udm=2&q='+encodeURIComponent([$('f-artist').value.trim(),$('f-tour').value.trim(),$('f-date').value.slice(0,4),'演唱會 主視覺 海報'].filter(Boolean).join(' '));const p=!!(ed.photo||ed.kv);$('phx').hidden=!p;$('pht').textContent=p?'換一張圖':'選一張圖';
 }
 let preT=0;const soon=()=>{clearTimeout(preT);preT=setTimeout(()=>{if(ed){const o=read();$('pre').innerHTML=rowHTML({...o,date:o.date||today()},'div')}},80)};
-function shut(){ls.set('tk-draft',null);$('sheet').hidden=true;$('viewer').inert=false;$('app').inert=!$('viewer').hidden;ed=null}
+function shut(){ls.set('tk-draft',null);$('sheet').hidden=true;$('viewer').inert=false;setTimeout(()=>swap(),400);$('app').inert=!$('viewer').hidden;ed=null}
 function shrink(f,mx=1200){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('x')),'image/jpeg',.84)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('x'))};im.src=u})}
 $('f-photo').onchange=e=>take(e.target.files[0]);
 addEventListener('paste',e=>{if(!ed||$('phf').hidden)return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();take(f)}});
@@ -748,7 +748,16 @@ $('bko').onclick=async()=>{try{await hand(await makeBak())}catch{toast('備份�
 $('bki').onclick=$('bk2').onclick=()=>$('bkf').click();$('bkf').onchange=e=>{const f=e.target.files[0];e.target.value='';restore(f)};
 for(const k of ['tk-key','tk-use','tk-fast'])ls.set(k,null); /* left over from the removed reader */
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* updates itself: look on opening and on coming back, and swap when nothing is open */
+const BUILD='2026.12.29-2043';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+function swap(){if(!ready||ed||!$('viewer').hidden||!$('sheet').hidden)return;try{if(sessionStorage.getItem('tk-to')===ready)return;sessionStorage.setItem('tk-to',ready)}catch{return}location.reload()}
+async function freshen(){
+  if(Date.now()-looked<15000)return swap();looked=Date.now();
+  try{const res=await fetch('./?fresh='+Date.now(),{cache:'no-store'});if(!res.ok)return;const txt=await res.text(),b=(txt.match(/const BUILD='2026.12.29-2043']{1,40})'/)||[])[1];if(!b||b===BUILD)return;
+    if('caches'in window)await(await caches.open('ticket-wallet-1')).put('./',new Response(txt,{headers:{'content-type':'text/html; charset=utf-8'}}));ready=b;swap()}catch{}
+}
+addEventListener('visibilitychange',()=>{if(!document.hidden){navigator.serviceWorker?.getRegistration?.().then(g=>g?.update()).catch(()=>{});freshen()}});addEventListener('pageshow',e=>{if(e.persisted)freshen()});setTimeout(freshen,1200);
 boot();
 }
 </script>

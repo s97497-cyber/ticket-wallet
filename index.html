@@ -749,12 +749,12 @@ $('bki').onclick=$('bk2').onclick=()=>$('bkf').click();$('bkf').onchange=e=>{con
 for(const k of ['tk-key','tk-use','tk-fast'])ls.set(k,null); /* left over from the removed reader */
 navigator.storage?.persist?.().catch(()=>{});
 /* updates itself: look on opening and on coming back, and swap when nothing is open */
-const BUILD='2026.12.29-2043';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
+const BUILD='2026.12.29-2047';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 function swap(){if(!ready||ed||!$('viewer').hidden||!$('sheet').hidden)return;try{if(sessionStorage.getItem('tk-to')===ready)return;sessionStorage.setItem('tk-to',ready)}catch{return}location.reload()}
 async function freshen(){
   if(Date.now()-looked<15000)return swap();looked=Date.now();
-  try{const res=await fetch('./?fresh='+Date.now(),{cache:'no-store'});if(!res.ok)return;const txt=await res.text(),b=(txt.match(/const BUILD='2026.12.29-2043']{1,40})'/)||[])[1];if(!b||b===BUILD)return;
+  try{const res=await fetch('./?fresh='+Date.now(),{cache:'no-store'});if(!res.ok)return;const txt=await res.text(),b=(txt.match(/BUILD='([\w.-]{1,40})'/)||[])[1];if(!b||b===BUILD)return;
     if('caches'in window)await(await caches.open('ticket-wallet-1')).put('./',new Response(txt,{headers:{'content-type':'text/html; charset=utf-8'}}));ready=b;swap()}catch{}
 }
 addEventListener('visibilitychange',()=>{if(!document.hidden){navigator.serviceWorker?.getRegistration?.().then(g=>g?.update()).catch(()=>{});freshen()}});addEventListener('pageshow',e=>{if(e.persisted)freshen()});setTimeout(freshen,1200);

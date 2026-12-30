@@ -312,7 +312,12 @@ nav .add{width:60px;height:60px;border-radius:50%;color:var(--red);-webkit-mask:
 #viewer.ly #stage,#viewer:not(.ly) #lyr{display:none}
 
 /* sheet */
-#sheet{background:#1c1c1e;border-radius:0}
+#sheet{background:#1c1c1e;top:calc(var(--sat) + 10px);border-radius:28px 28px 0 0;box-shadow:0 90px 0 #1c1c1e,0 -8px 40px #0009;will-change:transform}
+#sheet .bar{padding-top:12px;border-radius:28px 28px 0 0}#sheet.leaving[hidden]{display:flex!important;pointer-events:none}
+/* what is behind steps back while the form is up */
+#app,#viewer{transition:transform .5s cubic-bezier(.25,1.1,.35,1),border-radius .4s}.pushed{transform:scale(.92) translateY(6px);border-radius:30px}
+#app::after,#viewer::after{content:"";position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}.pushed::after{opacity:.5!important}
+nav .add svg{transition:transform .55s cubic-bezier(.3,1.9,.45,1)}.pushed nav .add svg{transform:rotate(135deg)}
 #pre{background:#1c1c1e;padding-top:4px}
 .f input,.f textarea,.f select{background:var(--card2);border:2px solid #0000;border-radius:12px}option{background:#2c2c2e}
 .f :user-invalid{border-color:var(--red)}
@@ -682,6 +687,13 @@ function close(){lyrics(false);clearTimeout(idle);$('viewer').hidden=true;$('sta
 const step=d=>{const n=order[order.indexOf(cur)+d];if(n)open(n,null,d)};
 
 /* form */
+let gone=null;
+function pop(on){
+  const s=$('sheet'),was=!s.hidden,behind=$('viewer').hidden?$('app'):$('viewer');gone?.cancel();gone=null;s.classList.remove('leaving');
+  for(const x of[$('app'),$('viewer')])x.classList.toggle('pushed',on&&x===behind);s.hidden=!on;if(calm.matches||!s.animate||on===was)return;
+  if(on){s.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:560,easing:'cubic-bezier(.22,1.18,.36,1)'});return}
+  s.classList.add('leaving');const a=gone=s.animate([{transform:'none'},{transform:'translateY(105%)'}],{duration:300,easing:'cubic-bezier(.5,0,.9,.6)'});a.onfinish=a.oncancel=()=>{if(gone===a||a.playState==='finished'){s.classList.remove('leaving');if(gone===a)gone=null}};
+}
 let ed=null;const F=['artist','tour','date','time','venue','city','seat','price','cur','pal','memo','songs'];
 function read(){const o={...ed};F.forEach(k=>o[k]=$('f-'+k).value.trim());o.price=o.price===''?'':Number(o.price);o.torn=$('f-torn').checked;return o}
 function edit(t){
@@ -690,7 +702,7 @@ function edit(t){
   $('st').textContent=ed._new?'新增票券':'編輯票券';$('sv').textContent=ed._new?'收進票夾':'儲存修改';
   $('sc').innerHTML=Object.entries(PAL).map(([k,p])=>`<label><input type="radio" name="color" id="c-${k}" value="${k}" aria-label="${p[0]}"${k===ed.color?' checked':''}><span style="--c:${p[1]}"></span></label>`).join('');
   $('dl-venue').innerHTML=[...new Set(all.map(x=>x.venue).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
-  $('pz').textContent='';$('sheet').hidden=false;$('app').inert=true;$('viewer').inert=true;$('fm').scrollTop=0;prev();
+  $('pz').textContent='';pop(true);$('app').inert=true;$('viewer').inert=true;$('fm').scrollTop=0;prev();
 }
 function prev(){
   const o=read();$('pre').innerHTML=rowHTML({...o,date:o.date||today()},'div');
@@ -699,7 +711,7 @@ function prev(){
   $('gi').href='https://www.google.com/search?udm=2&q='+encodeURIComponent([$('f-artist').value.trim(),$('f-tour').value.trim(),$('f-date').value.slice(0,4),'演唱會 主視覺 海報'].filter(Boolean).join(' '));const p=!!(ed.photo||ed.kv);$('phx').hidden=!p;$('pht').textContent=p?'換一張圖':'選一張圖';
 }
 let preT=0;const soon=()=>{clearTimeout(preT);preT=setTimeout(()=>{if(ed){const o=read();$('pre').innerHTML=rowHTML({...o,date:o.date||today()},'div')}},80)};
-function shut(){ls.set('tk-draft',null);$('sheet').hidden=true;$('viewer').inert=false;setTimeout(()=>swap(),400);$('app').inert=!$('viewer').hidden;ed=null}
+function shut(){ls.set('tk-draft',null);pop(false);$('viewer').inert=false;setTimeout(()=>swap(),400);$('app').inert=!$('viewer').hidden;ed=null}
 function shrink(f,mx=1200){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('x')),'image/jpeg',.84)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('x'))};im.src=u})}
 $('f-photo').onchange=e=>take(e.target.files[0]);
 addEventListener('paste',e=>{if(!ed||$('phf').hidden)return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();take(f)}});
@@ -749,7 +761,7 @@ $('bki').onclick=$('bk2').onclick=()=>$('bkf').click();$('bkf').onchange=e=>{con
 for(const k of ['tk-key','tk-use','tk-fast'])ls.set(k,null); /* left over from the removed reader */
 navigator.storage?.persist?.().catch(()=>{});
 /* updates itself: look on opening and on coming back, and swap when nothing is open */
-const BUILD='2026.12.29-2053';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
+const BUILD='2026.12.30-1844';let ready='',looked=0;$('ver').textContent='版本 '+BUILD;
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 function swap(){if(!ready||ed||!$('viewer').hidden||!$('sheet').hidden)return;try{if(sessionStorage.getItem('tk-to')===ready)return;sessionStorage.setItem('tk-to',ready)}catch{return}location.reload()}
 async function freshen(){
